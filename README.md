@@ -8,9 +8,11 @@ size such as 1920x1088. The target is AMD Strix Halo (`gfx1151`) on Windows;
 the manifest lists only `windows` until Linux has been tested (the sources
 have no Windows-only code, and Linux build notes are below).
 
-**Status: CPU build and weight-free tests pass against upstream Gufo; GPU
-validation is pending.** Do not expect a working GPU path until the
-evidence listed in [CONFORMANCE.md](CONFORMANCE.md) is in this repository.
+**Status: GPU validated on Strix Halo (Windows), 2026-11-12.** Installed as a
+module with `gufo extension install` into upstream Gufo `main` 0d238d4f, x2
+and x4 outputs are bit-identical to the in-tree upscaler of
+gufo-studio-windows. Open items (PyTorch reference, full HTTP suite, Linux)
+are listed in [CONFORMANCE.md](CONFORMANCE.md).
 
 | Item | Value |
 | --- | --- |
@@ -138,15 +140,24 @@ to `size` (centre crop, Lanczos-3 from the x4 network output).
   preset); `ctest -L realesrgan` 4 of 4 pass (`cpu_post`, `tile_plan`,
   `srvgg_weights`, `request_mapping`); `extension.json` validates against
   Gufo's extension schema.
-- Pending: HIP build, GPU run against a PyTorch reference, HTTP tests,
-  quality and benchmark reports, `flake.lock`, a tagged release and the
-  registry entry. See [CONFORMANCE.md](CONFORMANCE.md).
+- GPU validated on Strix Halo, 2026-11-12 (Windows 11, `gfx1151`, TheRock
+  ROCm 10.0.0): Gufo `main` 0d238d4f built with HIP (`windows-release`, no
+  built-in extensions); this extension installed as a module with
+  `gufo extension install` (commit 464ed8b). `realesr-general-x4v3`, 480x272
+  test image: x2 (960x544) 0.051 s and x4 (1920x1088) 0.162 s per request
+  (HTTP wall time, median of 3 after one warm-up). Both outputs are
+  bit-identical (max difference 0) to `gufo serve upscale --device gpu` of
+  gufo-studio-windows, where this upscaler runs in-tree.
+- Pending: comparison against the PyTorch reference, the full HTTP test list,
+  Linux, `flake.lock`, a tagged release and the registry entry. See
+  [CONFORMANCE.md](CONFORMANCE.md).
 
 ## Release history
 
 - 0.1.0 (unreleased): extracted from gufo-studio-windows; ImageRunner glue,
   CPU build and weight-free tests against upstream 0d238d4f (2026-11-12);
-  renamed to `upscale-gufo-extension`.
+  renamed to `upscale-gufo-extension`; module install and GPU run on Strix
+  Halo (Windows), bit-identical to the in-tree upscaler.
 
 ## License
 

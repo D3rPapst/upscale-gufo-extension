@@ -2,7 +2,7 @@
 
 What this extension must prove before `gufo extension install` from the
 registry (see Gufo `docs/internal/extension-conformance.md` and the
-registry `REVIEW.md`). Nothing below has run yet.
+registry `REVIEW.md`). What has run is listed under Status; the rest is open.
 
 ## Status (2026-11-12, upstream/main 0d238d4f, extension API 0.3.4)
 
@@ -80,6 +80,33 @@ What the build taught us:
   link targets (configure fails otherwise).
 - `tests/extensions/metadata_test.py --schema` in the Gufo tree against this
   manifest is cheap and should pass.
+
+## GPU run (2026-11-12, Windows 11, Strix Halo `gfx1151`)
+
+- Gufo `main` 0d238d4f built with HIP (`windows-release`, clang-cl, TheRock
+  ROCm 10.0.0, `-DGUFO_EXTENSIONS=` so nothing is built in; `-j 1`).
+- `gufo extension install <this repo> --yes` into a separate
+  `GUFO_EXTENSIONS_DIR`: the module (`gufo-ext-upscale.dll`) builds from the
+  SDK of that tree, install reports `upscale 0.1.0`, tree digest
+  `sha256:2ea5261513c2...` (commit 464ed8b). One compiler warning:
+  unused function `ToFloat` in `upscaler.hip`.
+- `gufo serve image --model realesr-general-x4v3.safetensors --upscale-scale 4`
+  on a test port; `POST /v1/images/edits` (multipart, one PNG, `size`) with a
+  480x272 RGB image. Sending `model=realesr-general-x4v3` returns 404
+  `model_not_found` (the served ID is not the bare stem); without `model` the
+  request succeeds.
+- Reference: the same weights through `gufo serve upscale --device gpu` of
+  gufo-studio-windows (in-tree copy of this upscaler), same image and size.
+
+| Scale | Output | This extension | In-tree upscaler | Comparison |
+|---|---|---|---|---|
+| x2 | 960x544 | 0.051 s | 0.063 s | bit-identical (max diff 0) |
+| x4 | 1920x1088 | 0.162 s | 0.160 s | bit-identical (max diff 0) |
+
+Times are HTTP wall time per request including PNG coding, median of three
+after one warm-up. Still open from the list below: the PyTorch reference
+dump, the error and cancellation cases over HTTP, concurrent requests, the
+FP32 path, the other two checkpoints and `check_install.py`.
 
 ## Real execution evidence (with weights)
 
