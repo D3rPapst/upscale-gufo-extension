@@ -21,9 +21,10 @@ Built on Windows against a fresh `upstream/main` worktree with
   (`tests/extensions/metadata_test.py --schema` plus the same validator on
   this manifest).
 - After the rename to `upscale` (registry name; package targets
-  `gufo_upscale` / `gufo_upscale_hip`, provider ID still `realesrgan`) only
-  the manifest has been re-validated against the schema; the CPU build and
-  `ctest` have not been re-run yet.
+  `gufo_upscale` / `gufo_upscale_hip`, provider ID still `realesrgan`):
+  configure accepts the renamed manifest, `gufo_upscale` and the four tests
+  build (`-j 1`), and `ctest -L realesrgan` passes 4 of 4 again
+  (2026-11-12 16:07, same `windows-cpu-test` tree on 0d238d4f).
 
 What the build taught us:
 
