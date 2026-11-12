@@ -1,13 +1,50 @@
-This extension is a native HIP port of the SRVGGNetCompact architecture from
-Real-ESRGAN (https://github.com/xinntao/Real-ESRGAN), Copyright (c) 2021
-Xintao Wang, BSD 3-Clause License. No code from that repository is bundled;
-the port follows realesrgan/archs/srvgg_arch.py.
+upscale-gufo-extension
+Copyright (c) 2026 D3rPapts. Licensed under the MIT License (see LICENSE).
+
+This extension contains a native HIP port of the SRVGGNetCompact network from
+Real-ESRGAN (https://github.com/xinntao/Real-ESRGAN). No source file of that
+repository is bundled; the port follows realesrgan/archs/srvgg_arch.py, so its
+license notice is reproduced below.
 
 Model weights (realesr-animevideov3, realesr-general-x4v3,
 realesr-general-wdn-x4v3; Real-ESRGAN release v0.2.5.0) are published in the
 same BSD-3-Clause repository and are NOT bundled here. Users download the .pth
 files themselves and convert them with tools/convert_realesrgan_pth.py.
 
-This extension itself is licensed under the BSD 3-Clause License (see LICENSE).
-Gufo (https://github.com/gufo-org/gufo) is a separate project under its own
-license; this extension links only its public extension API.
+Gufo (https://github.com/gufo-org/gufo) is a separate project under the MIT
+License; this extension links only its public extension API. Parts of the
+host code come from gufo-studio-windows
+(https://github.com/D3rPapts/gufo-studio-windows), MIT License, same author.
+
+--------------------------------------------------------------------------------
+Real-ESRGAN
+
+BSD 3-Clause License
+
+Copyright (c) 2021, Xintao Wang
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

@@ -3,7 +3,7 @@
 // (extension.cpp) registers the same ID with the probe alone, so a CPU
 // build still recognises the files and reports the provider unavailable.
 // Written with AI assistance (Claude Code).
-#include <gufo/ext/generated/realesrgan_constants.hpp>
+#include <gufo/ext/generated/upscale_constants.hpp>
 #include <gufo/ext/image.hpp>
 #include <gufo/ext/registry.hpp>
 
@@ -13,7 +13,7 @@
 void realesrgan_provider_register(gufo::ext::Registry& registry) {
   using namespace gufo::models::realesrgan;
   registry.AddProvider(
-      gufo::ext::generated::extension_realesrgan::kProvider_realesrgan);
+      gufo::ext::generated::extension_upscale::kProvider_realesrgan);
   registry.AddImageProvider({
       .id = "realesrgan",
       .probe = &ProbeRealesrgan,

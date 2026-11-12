@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "name": "realesrgan",
+  "name": "upscale",
   "version": "0.1.0",
   "api_version": ">= 0.3.0",
-  "entry": "realesrgan_register",
-  "registration_target": "gufo_realesrgan",
+  "entry": "upscale_register",
+  "registration_target": "gufo_upscale",
   "depends": [],
   "platforms": [
     "linux",
@@ -23,7 +23,7 @@
         "realesr-general-x4v3",
         "realesr-general-wdn-x4v3"
       ],
-      "target": "gufo_realesrgan_hip",
+      "target": "gufo_upscale_hip",
       "entry": "realesrgan_provider_register"
     }
   ],
@@ -66,10 +66,10 @@
     }
   ],
   "targets": {
-    "gufo_realesrgan": {
+    "gufo_upscale": {
       "requires": []
     },
-    "gufo_realesrgan_hip": {
+    "gufo_upscale_hip": {
       "requires": [
         "hip"
       ]

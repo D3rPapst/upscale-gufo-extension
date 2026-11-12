@@ -12,14 +12,18 @@ Built on Windows against a fresh `upstream/main` worktree with
 
 - Configure accepts the manifest and the recipe (public-surface check passes:
   only `<gufo/ext/...>` includes, link targets `gufo_ext_runtime` /
-  `gufo_ext_core` / `hip::host`). `gufo_realesrgan` (host) and the four test
-  executables build; `gufo_realesrgan_hip` is skipped (`requires: hip`) and
+  `gufo_ext_core` / `hip::host`). `gufo_upscale` (host) and the four test
+  executables build; `gufo_upscale_hip` is skipped (`requires: hip`) and
   the provider is registered as unavailable on this build.
 - `ctest -L realesrgan`: 4 of 4 passed (`cpu_post`, `tile_plan`,
   `srvgg_weights`, `request_mapping`).
 - `extension.json` validates against `schemas/extension.schema.json`
   (`tests/extensions/metadata_test.py --schema` plus the same validator on
   this manifest).
+- After the rename to `upscale` (registry name; package targets
+  `gufo_upscale` / `gufo_upscale_hip`, provider ID still `realesrgan`) only
+  the manifest has been re-validated against the schema; the CPU build and
+  `ctest` have not been re-run yet.
 
 What the build taught us:
 
@@ -86,11 +90,11 @@ What the build taught us:
   FP16 and FP32, with the tile size used; record Gufo revision, ROCm and
   driver.
 - Install audit: `tools/extensions/check_install.py` with both notices
-  (`LICENSE`, `NOTICE`) under `share/licenses/gufo/extensions/realesrgan/`.
+  (`LICENSE`, `NOTICE`) under `share/licenses/gufo/extensions/upscale/`.
 
 ## Registry release (later)
 
 - Tag a commit, compute `tools/registry.py digest <dir>` in
-  `gufo-org/gufo-extension`, open one PR with `extensions/realesrgan.json`
+  `gufo-org/gufo-extension`, open one PR with `extensions/upscale.json`
   (version, revision, digest, api_version, platforms), regenerated
   `index.json`, and the evidence above linked from this file.

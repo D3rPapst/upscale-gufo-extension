@@ -14,7 +14,7 @@
 # src/ and `packages` (ffmpeg) in the manifest.
 
 gufo_extension_target(
-  NAME gufo_realesrgan
+  NAME gufo_upscale
   SOURCES
     src/cpu_post.cpp
     src/srvgg_weights.cpp
@@ -25,8 +25,8 @@ gufo_extension_target(
     gufo_ext_runtime
 )
 
-if(TARGET gufo_realesrgan)
-  target_include_directories(gufo_realesrgan PUBLIC
+if(TARGET gufo_upscale)
+  target_include_directories(gufo_upscale PUBLIC
     "$<BUILD_INTERFACE:${GUFO_EXTENSION_BUILD_ROOT}/src>"
   )
   # No OpenMP: on clang-cl the OpenMP::OpenMP_CXX target adds
@@ -36,25 +36,25 @@ if(TARGET gufo_realesrgan)
 endif()
 
 gufo_extension_target(
-  NAME gufo_realesrgan_hip
+  NAME gufo_upscale_hip
   SOURCES
     src/image_runner.cpp
     src/provider.cpp
   LINK_LIBRARIES
-    gufo_realesrgan
+    gufo_upscale
     gufo_ext_runtime
     hip::host
 )
 
-if(TARGET gufo_realesrgan_hip)
-  gufo_extension_hip_sources(gufo_realesrgan_hip
+if(TARGET gufo_upscale_hip)
+  gufo_extension_hip_sources(gufo_upscale_hip
     SOURCES
       src/upscaler.hip
   )
-  target_compile_definitions(gufo_realesrgan_hip PUBLIC ENGINE_ENABLE_HIP=1)
-  target_compile_options(gufo_realesrgan_hip PRIVATE
+  target_compile_definitions(gufo_upscale_hip PUBLIC ENGINE_ENABLE_HIP=1)
+  target_compile_options(gufo_upscale_hip PRIVATE
     $<$<COMPILE_LANGUAGE:HIP>:-O3>)
-  target_include_directories(gufo_realesrgan_hip PUBLIC
+  target_include_directories(gufo_upscale_hip PUBLIC
     "$<BUILD_INTERFACE:${GUFO_EXTENSION_BUILD_ROOT}/src>"
   )
 endif()
@@ -63,36 +63,36 @@ endif()
 # their own executables, so they link the service implementations
 # (gufo_ext_core: JSON for the safetensors header) that the gufo executable
 # otherwise supplies.
-set(_gufo_realesrgan_test_libs gufo_realesrgan gufo_ext_runtime gufo_ext_core)
+set(_gufo_upscale_test_libs gufo_upscale gufo_ext_runtime gufo_ext_core)
 
 gufo_extension_target(
   NAME realesrgan_cpu_post_test
   SOURCES tests/cpu_post_test.cpp
-  LINK_LIBRARIES ${_gufo_realesrgan_test_libs}
+  LINK_LIBRARIES ${_gufo_upscale_test_libs}
 )
 gufo_extension_target(
   NAME realesrgan_tile_plan_test
   SOURCES tests/tile_plan_test.cpp
-  LINK_LIBRARIES ${_gufo_realesrgan_test_libs}
+  LINK_LIBRARIES ${_gufo_upscale_test_libs}
 )
 gufo_extension_target(
   NAME realesrgan_srvgg_weights_test
   SOURCES tests/srvgg_weights_test.cpp
-  LINK_LIBRARIES ${_gufo_realesrgan_test_libs}
+  LINK_LIBRARIES ${_gufo_upscale_test_libs}
 )
 gufo_extension_target(
   NAME realesrgan_request_mapping_test
   SOURCES tests/request_mapping_test.cpp
-  LINK_LIBRARIES ${_gufo_realesrgan_test_libs}
+  LINK_LIBRARIES ${_gufo_upscale_test_libs}
 )
 foreach(t realesrgan_cpu_post_test realesrgan_tile_plan_test
           realesrgan_srvgg_weights_test realesrgan_request_mapping_test)
   if(TARGET ${t})
     add_test(NAME ${t} COMMAND ${t})
-    set_tests_properties(${t} PROPERTIES LABELS "cpu;realesrgan")
+    set_tests_properties(${t} PROPERTIES LABELS "cpu;upscale;realesrgan")
   endif()
 endforeach()
 
 # Source extensions own installation of their notices.
 install(FILES "${GUFO_EXTENSION_BUILD_ROOT}/LICENSE" "${GUFO_EXTENSION_BUILD_ROOT}/NOTICE"
-  DESTINATION share/licenses/gufo/extensions/realesrgan)
+  DESTINATION share/licenses/gufo/extensions/upscale)

@@ -8,7 +8,7 @@
 
 #include "probe.hpp"
 
-void realesrgan_register(gufo::ext::Registry& registry) {
+void upscale_register(gufo::ext::Registry& registry) {
   using namespace gufo::models::realesrgan;
   registry.AddImageProvider({
       .id = "realesrgan",

@@ -28,7 +28,7 @@ library and reads the pickle with the restricted unpickler of the RIFE
 converter (no code from the checkpoint runs):
 
 ```sh
-python -I tools/upscale/convert_realesrgan_pth.py realesr-animevideov3.pth \
+python -I tools/convert_realesrgan_pth.py realesr-animevideov3.pth \
   realesr-animevideov3.safetensors
 ```
 
