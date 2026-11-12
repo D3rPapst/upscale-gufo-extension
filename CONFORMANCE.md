@@ -48,7 +48,10 @@ What the build taught us:
    for two tiles per axis (edge tiles carry one halo, not two); it now
    enumerates the tiles like `TileAt`, and the test's exact-bound check
    passes.
-5. `flake.lock`: still needs `nix flake lock` on Linux.
+5. `flake.lock`: not committed. It needs `nix flake lock` on Linux (narHash
+   of the pinned Gufo input and its inputs); no Nix run has happened.
+6. Platforms: the manifest lists only `windows`; Linux is not claimed until
+   it has its own build and GPU evidence.
 
 ## Host constraints that shape the API
 

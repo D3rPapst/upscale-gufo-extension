@@ -4,8 +4,9 @@ Real-ESRGAN image upscaling (x2 / x4) as a [Gufo](https://github.com/gufo-org/gu
 extension. It runs the compact Real-ESRGAN models (`SRVGGNetCompact`:
 realesr-animevideov3, realesr-general-x4v3, realesr-general-wdn-x4v3)
 natively on HIP, to bring generated images and video frames to a delivery
-size such as 1920x1088. The target is AMD Strix Halo (`gfx1151`) on Windows
-and Linux.
+size such as 1920x1088. The target is AMD Strix Halo (`gfx1151`) on Windows;
+the manifest lists only `windows` until Linux has been tested (the sources
+have no Windows-only code, and Linux build notes are below).
 
 **Status: CPU build and weight-free tests pass against upstream Gufo; GPU
 validation is pending.** Do not expect a working GPU path until the
@@ -16,7 +17,7 @@ evidence listed in [CONFORMANCE.md](CONFORMANCE.md) is in this repository.
 | Registry name | `upscale` (provider ID `realesrgan`) |
 | Maintainer | [@D3rPapts](https://github.com/D3rPapts) |
 | Extension API | `>= 0.3.0` (built against Gufo `main` 0d238d4f, API 0.3.4) |
-| Platforms | windows, linux (Strix Halo `gfx1151`); GPU evidence pending on both |
+| Platforms | windows (Strix Halo `gfx1151`); Linux untested, not claimed |
 | Capability | `image_generation`, reference-image edits only (`POST /v1/images/edits`) |
 | Weights | Real-ESRGAN v0.2.5.0 `.pth`, converted to FP32 safetensors (not bundled) |
 | License | MIT (this code); Real-ESRGAN architecture and weights BSD-3-Clause (see NOTICE) |
@@ -48,7 +49,10 @@ compiler / ROCm as the Gufo binary. After a Gufo update run
 
 ## Build with Gufo
 
-### Linux (CMake)
+### Linux (CMake, untested)
+
+Add `"linux"` to `platforms` in `extension.json` first; Gufo refuses an
+extension on a platform its manifest does not list.
 
 ```sh
 cmake --preset release -DGUFO_EXTENSION_DIRS=/absolute/path/to/upscale-gufo-extension
@@ -70,7 +74,8 @@ the tests; the provider then reports itself unavailable with a reason.
 
 ### Nix
 
-`flake.nix` pins one Gufo revision; `flake.lock` is not committed yet.
+`flake.nix` pins one Gufo revision. `flake.lock` is not committed: it needs a
+`nix flake lock` run on Linux, which has not happened yet.
 
 ## Weights and licences
 

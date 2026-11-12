@@ -7,7 +7,6 @@
   "registration_target": "gufo_upscale",
   "depends": [],
   "platforms": [
-    "linux",
     "windows"
   ],
   "providers": [
