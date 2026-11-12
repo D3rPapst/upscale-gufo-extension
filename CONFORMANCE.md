@@ -4,26 +4,61 @@ What this extension must prove before `gufo extension install` from the
 registry (see Gufo `docs/internal/extension-conformance.md` and the
 registry `REVIEW.md`). Nothing below has run yet.
 
-## Open work before the first build
+## Status (2026-11-12, upstream/main 0d238d4f, extension API 0.3.4)
 
-1. `src/provider.cpp`: implement a `gufo::ext::ImageRunner` over
-   `gufo::models::realesrgan::Upscaler` and register it with
-   `RegisterImageProvider` (`probe` = safetensors header check from
-   `srvgg_weights.hpp`, `create_with_options` reads `--upscale-*`).
-   Mapping: `ImageRequest::images[0]` is the input; `width`/`height` give the
-   output (fit = crop, as the server did), else `--upscale-scale`;
-   `Capabilities()` returns `{edits = true, transparent_background = false}`;
-   `ValidateRequest` rejects requests without exactly one image, with LoRAs,
-   or with a side above 8192.
-2. `src/upscaler.hip` and `src/srvgg_weights.cpp` include
-   `<gufo/ext/json.hpp>` (was `src/core/json.hpp`); check that the public
-   header covers what the files use.
-3. `src/upscale_video.cpp` still includes `src/models/rife/video_io.hpp`
-   (private). Either drop the video path from the extension or bring an
-   FFmpeg reader under `src/` and declare `packages` (ffmpeg) in the manifest.
-4. The OpenMP link is optional; confirm the recipe may call `find_package`,
-   else move it into `packages`.
-5. `flake.lock`: run `nix flake lock` on Linux; the Windows machine cannot.
+Built on Windows against a fresh `upstream/main` worktree with
+`cmake --preset windows-cpu-test -DGUFO_EXTENSION_DIRS=<this dir>`
+(clang-cl from TheRock 10.0.0, vcpkg x64-windows-release, `ENGINE_ENABLE_HIP=OFF`):
+
+- Configure accepts the manifest and the recipe (public-surface check passes:
+  only `<gufo/ext/...>` includes, link targets `gufo_ext_runtime` /
+  `gufo_ext_core` / `hip::host`). `gufo_realesrgan` (host) and the four test
+  executables build; `gufo_realesrgan_hip` is skipped (`requires: hip`) and
+  the provider is registered as unavailable on this build.
+- `ctest -L realesrgan`: 4 of 4 passed (`cpu_post`, `tile_plan`,
+  `srvgg_weights`, `request_mapping`).
+- `extension.json` validates against `schemas/extension.schema.json`
+  (`tests/extensions/metadata_test.py --schema` plus the same validator on
+  this manifest).
+
+What the build taught us:
+
+1. `src/provider.cpp` + `src/image_runner.cpp` (HIP target) now carry the
+   `ext::ImageRunner` over `Upscaler`, registered through
+   `Registry::AddImageProvider` with `create_with_options`; the extension
+   entry registers the GPU-free probe (`src/probe.cpp`) so a CPU build still
+   recognises the files. The request mapping (`src/request_mapping.*`) is
+   host-side and tested without weights.
+2. `<gufo/ext/json.hpp>` re-exports `src/core/json.hpp` unchanged; the
+   `json::Value` API the sources use (`parse`, `find`, `items`, `members`,
+   `member_str`, `as_size`) is present. Image types come with
+   `<gufo/ext/image.hpp>`, logging with `<gufo/ext/host.hpp>`. The only
+   private header without a re-export is `src/models/rife/video_io.hpp`
+   (FFmpeg reader), so `src/upscale_video.*` stay out of the build (TODO in
+   `extension.cmake`).
+3. The recipe may call `find_package`, but linking `OpenMP::OpenMP_CXX` fails
+   the external-target validator on clang-cl (`-Xclang -fopenmp` is an
+   "unvalidated compile option"). OpenMP is dropped; the `#pragma omp` loops
+   in `cpu_post.cpp` run serially.
+4. `tile_plan.hpp`: `PaddedTileSide` over-estimated the largest padded tile
+   for two tiles per axis (edge tiles carry one halo, not two); it now
+   enumerates the tiles like `TileAt`, and the test's exact-bound check
+   passes.
+5. `flake.lock`: still needs `nix flake lock` on Linux.
+
+## Host constraints that shape the API
+
+- The host validates every `/v1/images/edits` request before the runner:
+  output `width`/`height` must be multiples of 32, at most 4096 per side and
+  at most 4 megapixels (`src/cli/serve/image_api.cpp`). A native x4 of
+  832x480 (3328x1920, 6.4 MP) and 1920x1080 (1080 is not a multiple of 32)
+  are therefore rejected upstream; 1664x960 (x2) and 1920x1088 pass.
+- `size=auto` is mapped by the host to about one megapixel at the image's
+  aspect ratio, so the provider never sees "no size". `--upscale-scale`
+  therefore means the largest magnification per axis (4 or 2); requests
+  beyond it get HTTP 400 from `ValidateRequest`. A host-side `scale`
+  parameter for edits would restore the old "no size = native x4" default.
+- Fit is a centre crop (`Fit::kCrop`), as the former endpoint's default.
 
 ## Weight-free checks (must pass on every platform claimed)
 

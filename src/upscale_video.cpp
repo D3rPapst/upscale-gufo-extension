@@ -1,3 +1,6 @@
+// TODO(video): not part of the extension build (see extension.cmake).
+// Depends on the private FFmpeg reader src/models/rife/video_io.hpp of
+// gufo-studio-windows, which has no <gufo/ext/...> re-export.
 #include "upscale_video.hpp"
 
 #include <algorithm>

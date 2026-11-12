@@ -31,22 +31,37 @@
     {
       "name": "--upscale-scale",
       "type": "integer",
-      "commands": ["serve image", "serve"],
-      "providers": ["realesrgan"],
-      "help": "Output scale when the request gives no size: 4 (native) or 2"
+      "commands": [
+        "serve image",
+        "serve"
+      ],
+      "providers": [
+        "realesrgan"
+      ],
+      "help": "Largest magnification per axis the provider accepts: 4 (native) or 2; the output size comes from the request"
     },
     {
       "name": "--upscale-tile-pixels",
       "type": "integer",
-      "commands": ["serve image", "serve"],
-      "providers": ["realesrgan"],
+      "commands": [
+        "serve image",
+        "serve"
+      ],
+      "providers": [
+        "realesrgan"
+      ],
       "help": "Largest tile per network pass in input pixels (default 512 Ki)"
     },
     {
       "name": "--upscale-fp32",
       "type": "boolean",
-      "commands": ["serve image", "serve"],
-      "providers": ["realesrgan"],
+      "commands": [
+        "serve image",
+        "serve"
+      ],
+      "providers": [
+        "realesrgan"
+      ],
       "help": "Direct FP32 convolutions instead of FP16 WMMA (validation path)"
     }
   ],
@@ -55,18 +70,32 @@
       "requires": []
     },
     "gufo_realesrgan_hip": {
-      "requires": ["hip"]
+      "requires": [
+        "hip"
+      ]
     },
     "realesrgan_cpu_post_test": {
-      "requires": ["testing"],
+      "requires": [
+        "testing"
+      ],
       "role": "test"
     },
     "realesrgan_tile_plan_test": {
-      "requires": ["testing"],
+      "requires": [
+        "testing"
+      ],
       "role": "test"
     },
     "realesrgan_srvgg_weights_test": {
-      "requires": ["testing"],
+      "requires": [
+        "testing"
+      ],
+      "role": "test"
+    },
+    "realesrgan_request_mapping_test": {
+      "requires": [
+        "testing"
+      ],
       "role": "test"
     }
   },
@@ -76,7 +105,7 @@
   ],
   "docs": {
     "title": "Real-ESRGAN upscaling",
-    "inputs": "Converted FP32 safetensors (SRVGGNetCompact x4); image in, upscaled image out",
+    "inputs": "Converted FP32 safetensors (SRVGGNetCompact x4); one reference image in (/v1/images/edits), upscaled image out",
     "guide": "docs/realesrgan.md"
   }
 }

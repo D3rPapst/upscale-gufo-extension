@@ -51,10 +51,22 @@ struct TileRect {
   }
 };
 
-/// Padded side length of a tile when `size` pixels are split `n` ways.
+/// Largest padded side length of a tile when `size` pixels are split `n`
+/// ways, as TileAt cuts them: the halo is clipped at the frame edge, so with
+/// two tiles each carries one halo and only an interior tile (n >= 3) both.
 [[nodiscard]] constexpr int PaddedTileSide(int n, int size, int halo) noexcept {
+  if (n <= 1 || size <= 0)
+    return std::max(0, size);
   const int core = (size + n - 1) / n;
-  return std::min(size, core + (n > 1 ? 2 * halo : 0));
+  int largest = 0;
+  for (int i = 0; i < n; ++i) {
+    const int c0 = i * core;
+    const int c1 = std::min(size, c0 + core);
+    if (c0 >= c1)
+      break;
+    largest = std::max(largest, std::min(size, c1 + halo) - std::max(0, c0 - halo));
+  }
+  return largest;
 }
 
 /// Fewest tiles whose padded size fits `tile_pixels` (0: the default): the
