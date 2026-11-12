@@ -154,7 +154,7 @@ to `size` (centre crop, Lanczos-3 from the x4 network output).
 
 ## Release history
 
-- 0.1.0 (unreleased): extracted from gufo-studio-windows; ImageRunner glue,
+- 0.1.0 (2026-11-12): first release. Extracted from gufo-studio-windows; ImageRunner glue,
   CPU build and weight-free tests against upstream 0d238d4f (2026-11-12);
   renamed to `upscale-gufo-extension`; module install and GPU run on Strix
   Halo (Windows), bit-identical to the in-tree upscaler.
