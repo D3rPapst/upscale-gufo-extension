@@ -1,0 +1,13 @@
+This extension is a native HIP port of the SRVGGNetCompact architecture from
+Real-ESRGAN (https://github.com/xinntao/Real-ESRGAN), Copyright (c) 2021
+Xintao Wang, BSD 3-Clause License. No code from that repository is bundled;
+the port follows realesrgan/archs/srvgg_arch.py.
+
+Model weights (realesr-animevideov3, realesr-general-x4v3,
+realesr-general-wdn-x4v3; Real-ESRGAN release v0.2.5.0) are published in the
+same BSD-3-Clause repository and are NOT bundled here. Users download the .pth
+files themselves and convert them with tools/convert_realesrgan_pth.py.
+
+This extension itself is licensed under the BSD 3-Clause License (see LICENSE).
+Gufo (https://github.com/gufo-org/gufo) is a separate project under its own
+license; this extension links only its public extension API.

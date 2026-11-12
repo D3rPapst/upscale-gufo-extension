@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "name": "realesrgan",
+  "version": "0.1.0",
+  "api_version": ">= 0.3.0",
+  "entry": "realesrgan_register",
+  "registration_target": "gufo_realesrgan",
+  "depends": [],
+  "platforms": [
+    "linux",
+    "windows"
+  ],
+  "providers": [
+    {
+      "id": "realesrgan",
+      "capability": "image_generation",
+      "keys": [
+        "safetensors:realesrgan",
+        "safetensors:SRVGGNetCompact"
+      ],
+      "model_ids": [
+        "realesr-animevideov3",
+        "realesr-general-x4v3",
+        "realesr-general-wdn-x4v3"
+      ],
+      "target": "gufo_realesrgan_hip",
+      "entry": "realesrgan_provider_register"
+    }
+  ],
+  "options": [
+    {
+      "name": "--upscale-scale",
+      "type": "integer",
+      "commands": ["serve image", "serve"],
+      "providers": ["realesrgan"],
+      "help": "Output scale when the request gives no size: 4 (native) or 2"
+    },
+    {
+      "name": "--upscale-tile-pixels",
+      "type": "integer",
+      "commands": ["serve image", "serve"],
+      "providers": ["realesrgan"],
+      "help": "Largest tile per network pass in input pixels (default 512 Ki)"
+    },
+    {
+      "name": "--upscale-fp32",
+      "type": "boolean",
+      "commands": ["serve image", "serve"],
+      "providers": ["realesrgan"],
+      "help": "Direct FP32 convolutions instead of FP16 WMMA (validation path)"
+    }
+  ],
+  "targets": {
+    "gufo_realesrgan": {
+      "requires": []
+    },
+    "gufo_realesrgan_hip": {
+      "requires": ["hip"]
+    },
+    "realesrgan_cpu_post_test": {
+      "requires": ["testing"],
+      "role": "test"
+    },
+    "realesrgan_tile_plan_test": {
+      "requires": ["testing"],
+      "role": "test"
+    },
+    "realesrgan_srvgg_weights_test": {
+      "requires": ["testing"],
+      "role": "test"
+    }
+  },
+  "licenses": [
+    "LICENSE",
+    "NOTICE"
+  ],
+  "docs": {
+    "title": "Real-ESRGAN upscaling",
+    "inputs": "Converted FP32 safetensors (SRVGGNetCompact x4); image in, upscaled image out",
+    "guide": "docs/realesrgan.md"
+  }
+}
