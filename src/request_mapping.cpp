@@ -1,10 +1,13 @@
-// Request mapping for the Real-ESRGAN image provider (request_mapping.hpp).
+// Request mapping for the Real-ESRGAN frame_postprocess provider (request_mapping.hpp).
 // Written with AI assistance (Claude Code).
 #include "request_mapping.hpp"
 
+#include <algorithm>
 #include <cstdint>
+#include <filesystem>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace gufo::models::realesrgan {
 
@@ -42,33 +45,58 @@ bool ParseRunnerSettings(const ext::ParsedOptions& options,
   return true;
 }
 
-void ValidateUpscaleRequest(const ext::ImageRequest& request,
-                            const RunnerSettings& settings) {
-  if (request.images.size() != 1)
-    throw std::invalid_argument(
-        "Real-ESRGAN upscaling takes exactly one reference image");
-  if (!request.loras.empty())
-    throw std::invalid_argument(
-        "Real-ESRGAN upscaling does not apply LoRA adapters");
-  if (request.width < 1 || request.height < 1 ||
-      request.width > kMaxOutputSide || request.height > kMaxOutputSide)
-    throw std::invalid_argument("output is limited to " +
-                                std::to_string(kMaxOutputSide) + "x" +
-                                std::to_string(kMaxOutputSide));
-  const auto& in = request.images.front();
-  if (in.width < 1 || in.height < 1)
-    throw std::invalid_argument("reference image is empty");
-  const std::int64_t max_w =
-      static_cast<std::int64_t>(in.width) * settings.scale;
-  const std::int64_t max_h =
-      static_cast<std::int64_t>(in.height) * settings.scale;
-  if (request.width > max_w || request.height > max_h)
-    throw std::invalid_argument(
-        "output " + std::to_string(request.width) + "x" +
-        std::to_string(request.height) + " exceeds " +
-        std::to_string(settings.scale) + "x the reference image (" +
-        std::to_string(in.width) + "x" + std::to_string(in.height) +
-        "); see " + kOptionScale);
+std::vector<int> UpscaleFactors(const RunnerSettings& settings) {
+  if (settings.scale >= 4)
+    return {2, 4};
+  return {2};
+}
+
+ext::experimental::FramePostprocessCapabilities FrameCapabilities(
+    const RunnerSettings& settings) {
+  ext::experimental::FramePostprocessCapabilities capabilities;
+  capabilities.upscale_factors = UpscaleFactors(settings);
+  capabilities.interpolate = false;
+  capabilities.max_interpolation_times = 0;
+  capabilities.max_input_width = kMaxOutputSide / 2;
+  capabilities.max_input_height = kMaxOutputSide / 2;
+  return capabilities;
+}
+
+bool CheckUpscaleCall(const ext::ImageBuffer& input, int factor,
+                      const RunnerSettings& settings, std::string* error) {
+  const auto fail = [error](std::string message) {
+    if (error != nullptr)
+      *error = std::move(message);
+    return false;
+  };
+  const auto factors = UpscaleFactors(settings);
+  if (std::find(factors.begin(), factors.end(), factor) == factors.end())
+    return fail("Real-ESRGAN upscales by " +
+                std::string(factors.size() == 2 ? "2 or 4" : "2") +
+                ", not " + std::to_string(factor) + "; see " + kOptionScale);
+  if (input.width < 1 || input.height < 1)
+    return fail("the input frame is empty");
+  const std::size_t pixels = static_cast<std::size_t>(input.width) *
+                             static_cast<std::size_t>(input.height);
+  if (input.rgba.size() < pixels * 4)
+    return fail("the input frame buffer is short");
+  if (static_cast<std::int64_t>(input.width) * factor > kMaxOutputSide ||
+      static_cast<std::int64_t>(input.height) * factor > kMaxOutputSide)
+    return fail("output is limited to " + std::to_string(kMaxOutputSide) +
+                "x" + std::to_string(kMaxOutputSide) + " (input " +
+                std::to_string(input.width) + "x" +
+                std::to_string(input.height) + " x" + std::to_string(factor) +
+                ")");
+  return true;
+}
+
+std::string ModelIdFromPath(std::string_view model_root) {
+  const std::filesystem::path path(
+      std::u8string(model_root.begin(), model_root.end()));
+  const auto stem = path.stem().u8string();
+  if (stem.empty())
+    return "realesrgan";
+  return std::string(stem.begin(), stem.end());
 }
 
 std::vector<std::uint8_t> Rgb24FromRgba(const ext::ImageBuffer& image) {

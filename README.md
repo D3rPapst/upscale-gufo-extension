@@ -8,26 +8,29 @@ size such as 1920x1088. The target is AMD Strix Halo (`gfx1151`) on Windows;
 the manifest lists only `windows` until Linux has been tested (the sources
 have no Windows-only code, and Linux build notes are below).
 
-**Status: GPU validated on Strix Halo (Windows), 2026-11-12.** Installed as a
-module with `gufo extension install` into upstream Gufo `main` 0d238d4f, x2
-and x4 outputs are bit-identical to the in-tree upscaler of
-gufo-studio-windows. Open items (PyTorch reference, full HTTP suite, Linux)
-are listed in [CONFORMANCE.md](CONFORMANCE.md).
+**Status: version 0.2.0 (December 2026), provider of Gufo's experimental
+`frame_postprocess` capability** (gufo-org/gufo#1832): `POST /v1/images/upscale`
+and `POST /v1/videos/upscale` of `gufo serve frame-postprocess`. The CPU part
+builds and its tests pass against upstream Gufo `main`; the GPU run through the
+new routes is still to do. Version 0.1.0 (an `image_generation` provider behind
+`/v1/images/edits`) was GPU validated on Strix Halo on 2026-11-12, bit-identical
+to the in-tree upscaler of gufo-studio-windows. Open items are listed in
+[CONFORMANCE.md](CONFORMANCE.md).
 
 | Item | Value |
 | --- | --- |
 | Registry name | `upscale` (provider ID `realesrgan`) |
-| Maintainer | [@D3rPapts](https://github.com/D3rPapts) |
-| Extension API | `>= 0.3.0` (built against Gufo `main` 0d238d4f, API 0.3.4) |
+| Maintainer | [@D3rPapst](https://github.com/D3rPapst) |
+| Extension API | `>= 0.3.82` (the experimental media capabilities of gufo-org/gufo#1832) |
 | Platforms | windows (Strix Halo `gfx1151`); Linux untested, not claimed |
-| Capability | `image_generation`, reference-image edits only (`POST /v1/images/edits`) |
+| Capability | `frame_postprocess` (experimental), upscaling x2 / x4; no frame interpolation |
 | Weights | Real-ESRGAN v0.2.5.0 `.pth`, converted to FP32 safetensors (not bundled) |
 | License | MIT (this code); Real-ESRGAN architecture and weights BSD-3-Clause (see NOTICE) |
 
 The HIP upscaler, the host helpers and the weight check come from
-[gufo-studio-windows](https://github.com/D3rPapts/gufo-studio-windows), where
+[gufo-studio-windows](https://github.com/D3rPapst/gufo-studio-windows), where
 they ship inside `gufo serve upscale` and `gufo video-upscale`. The
-`ImageRunner` glue for Gufo's image capability is new in this repository.
+`FramePostprocessRunner` glue is new in this repository.
 
 ## Install
 
@@ -41,7 +44,7 @@ Before that, from a checkout or a pinned commit:
 
 ```sh
 gufo extension install ./upscale-gufo-extension
-gufo extension install https://github.com/D3rPapts/upscale-gufo-extension@<commit> --yes
+gufo extension install https://github.com/D3rPapst/upscale-gufo-extension@<commit> --yes
 ```
 
 Modules are compiled on install, so they need the Gufo SDK and the same
@@ -105,38 +108,54 @@ never bundled here. Model details and the numerical path are in
 ## Use
 
 ```sh
-gufo serve image --model realesr-animevideov3.safetensors --upscale-scale 4
+gufo serve frame-postprocess --model realesr-animevideov3.safetensors
 ```
 
-`POST /v1/images/edits` with exactly one reference image returns it upscaled
-to `size` (centre crop, Lanczos-3 from the x4 network output).
+`POST /v1/images/upscale` returns the image upscaled by `scale` (2 or 4) as a
+PNG (`{"data": [{"b64_json": ...}]}`), synchronously:
+
+```json
+{"model": "realesr-animevideov3", "image": "data:image/png;base64,...", "scale": 2}
+```
+
+`POST /v1/videos/upscale` (`video` as upload or data URL, or `video_id`)
+runs as a job; Gufo decodes the video, calls the provider once per frame,
+encodes H.264 and copies the audio track. `scale` must be a declared factor:
+x4 is the network's native output, x2 is that output resized with an
+antialiased Lanczos-3 filter.
 
 | Option | Meaning |
 | --- | --- |
-| `--upscale-scale` | Largest magnification per axis the provider accepts: 4 (native) or 2 |
+| `--upscale-scale` | Largest factor the provider declares: 4 (x2 and x4, default) or 2 (x2 only) |
 | `--upscale-tile-pixels` | Largest tile per network pass, in input pixels (default 512 Ki) |
 | `--upscale-fp32` | Direct FP32 convolutions instead of FP16 WMMA (validation path) |
 
+The public model ID is the weight file's stem (`realesr-animevideov3`) unless
+`--served-model-name` sets another.
+
 ## Limits
 
-- The Gufo host checks every edit request before the provider: output sides
-  must be multiples of 32, at most 4096 per side and at most 4 megapixels.
-  A native x4 of 832x480 (3328x1920, 6.4 MP) and 1920x1080 (1080 is not a
-  multiple of 32) are rejected; 1664x960 (x2) and 1920x1088 pass.
-- `size=auto` is mapped by the host to about one megapixel, so there is no
-  "native x4 without a size" request. Requests above `--upscale-scale` get
-  HTTP 400.
+- Integer factors only: Gufo's `frame_postprocess` contract calls the
+  provider with exactly x2 or x4 and checks the output size. A delivery size
+  such as 1920x1080 from 832x480 (x2.25 with a crop), which the 0.1.0 image
+  provider served through `size`, needs a resize after the upscale.
+- Inputs up to 4096 pixels per side, outputs up to 8192 per side (x4 up to
+  2048 input); Gufo also caps an image at 32 megapixels and a video frame at
+  3840x2160 input.
+- The alpha channel is dropped (the network takes opaque RGB).
 - Large images are processed in tiles with a halo of one pixel per
   convolution, so tiling does not change the result.
-- Video upscaling (`src/upscale_video.*`) is not wired yet: it needs an
-  FFmpeg reader under `src/` and an `ffmpeg` package in the manifest.
-  The NPU / ONNX Runtime path of gufo-studio-windows is not ported.
+- Frame interpolation (RIFE) is not part of this extension; the converter
+  `tools/convert_rife_pth.py` is kept for a later provider.
+- The NPU / ONNX Runtime path of gufo-studio-windows is not ported.
 - `cpu_post.cpp` runs without OpenMP (the OpenMP target fails Gufo's
   external-extension compile-option check on clang-cl).
 
 ## Status
 
-- Done: builds against upstream Gufo `main` 0d238d4f (Windows, `windows-cpu-test`
+- 0.2.0: see the status line at the top; the GPU check of the new routes
+  is pending.
+- 0.1.0 done: builds against upstream Gufo `main` 0d238d4f (Windows, `windows-cpu-test`
   preset); `ctest -L realesrgan` 4 of 4 pass (`cpu_post`, `tile_plan`,
   `srvgg_weights`, `request_mapping`); `extension.json` validates against
   Gufo's extension schema.
@@ -154,6 +173,10 @@ to `size` (centre crop, Lanczos-3 from the x4 network output).
 
 ## Release history
 
+- 0.2.0 (unreleased): provider of the experimental `frame_postprocess`
+  capability (`gufo serve frame-postprocess`, `POST /v1/images/upscale`,
+  `POST /v1/videos/upscale`) instead of `image_generation` edits; declared
+  factors x2 / x4; needs extension API 0.3.82.
 - 0.1.0 (2026-11-12): first release. Extracted from gufo-studio-windows; ImageRunner glue,
   CPU build and weight-free tests against upstream 0d238d4f (2026-11-12);
   renamed to `upscale-gufo-extension`; module install and GPU run on Strix
@@ -167,4 +190,4 @@ Real-ESRGAN architecture it ports and the model weights are BSD-3-Clause
 
 ---
 
-Written with AI assistance (Claude Code); reviewed by D3rPapts.
+Written with AI assistance (Claude Code); reviewed by D3rPapst.

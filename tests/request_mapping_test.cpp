@@ -1,7 +1,7 @@
-// CPU tests for the host-side glue of the Real-ESRGAN image provider
-// (request_mapping.hpp): start-up options, request validation against the
-// capability contract (one reference image, no LoRA, size cap) and the
-// RGBA <-> RGB24 conversion. No weights, no GPU.
+// CPU tests for the host-side glue of the Real-ESRGAN frame_postprocess
+// provider (request_mapping.hpp): start-up options, the declared
+// capabilities, the per-call checks (declared factor, buffer, output cap),
+// the model ID and the RGBA <-> RGB24 conversion. No weights, no GPU.
 // Written with AI assistance (Claude Code).
 #include <cstdint>
 #include <iostream>
@@ -35,23 +35,13 @@ ext::ImageBuffer Picture(int w, int h) {
   return image;
 }
 
-ext::ImageRequest Request(int in_w, int in_h, int out_w, int out_h) {
-  ext::ImageRequest request;
-  request.images.push_back(Picture(in_w, in_h));
-  request.width = out_w;
-  request.height = out_h;
-  return request;
-}
-
-/// The message of the std::invalid_argument `request` raises, "" when none.
-std::string Rejection(const ext::ImageRequest& request,
+/// The error CheckUpscaleCall reports, "" when the call is accepted.
+std::string Rejection(const ext::ImageBuffer& input, int factor,
                       const esr::RunnerSettings& settings) {
-  try {
-    esr::ValidateUpscaleRequest(request, settings);
-  } catch (const std::invalid_argument& e) {
-    return e.what();
-  }
-  return "";
+  std::string error;
+  if (esr::CheckUpscaleCall(input, factor, settings, &error))
+    return "";
+  return error.empty() ? "<no message>" : error;
 }
 
 void TestSettings() {
@@ -90,48 +80,61 @@ void TestSettings() {
          "wrong option type reported, not thrown");
 }
 
+void TestCapabilities() {
+  const esr::RunnerSettings x4{.scale = 4};
+  const esr::RunnerSettings x2{.scale = 2};
+  const auto c4 = esr::FrameCapabilities(x4);
+  Expect(c4.upscale_factors == std::vector<int>({2, 4}),
+         "--upscale-scale 4 declares x2 and x4");
+  Expect(!c4.interpolate && c4.max_interpolation_times == 0,
+         "no interpolation");
+  Expect(c4.max_input_width == 4096 && c4.max_input_height == 4096,
+         "input bound 4096");
+  Expect(c4.request_options.empty(), "no per-request options");
+  Expect(esr::FrameCapabilities(x2).upscale_factors == std::vector<int>({2}),
+         "--upscale-scale 2 declares x2 only");
+}
+
 void TestValidation() {
   const esr::RunnerSettings x4{.scale = 4};
   const esr::RunnerSettings x2{.scale = 2};
 
-  Expect(Rejection(Request(832, 480, 1920, 1080), x4).empty(),
-         "832x480 -> 1920x1080 at x4 accepted");
-  Expect(Rejection(Request(832, 480, 3328, 1920), x4).empty(),
-         "native x4 accepted");
-  Expect(Rejection(Request(832, 480, 1664, 960), x2).empty(),
-         "native x2 accepted");
-  Expect(Rejection(Request(832, 480, 416, 240), x4).empty(),
-         "downscale accepted");
-
-  Expect(Rejection(Request(832, 480, 3329, 1920), x4).find("exceeds") !=
+  Expect(Rejection(Picture(832, 480), 4, x4).empty(), "832x480 x4 accepted");
+  Expect(Rejection(Picture(832, 480), 2, x4).empty(), "832x480 x2 accepted");
+  Expect(Rejection(Picture(832, 480), 2, x2).empty(),
+         "x2 at --upscale-scale 2 accepted");
+  Expect(Rejection(Picture(832, 480), 4, x2).find("not 4") !=
              std::string::npos,
-         "one pixel above x4 rejected");
-  Expect(Rejection(Request(832, 480, 1920, 1080), x2).find("exceeds") !=
+         "x4 at --upscale-scale 2 rejected");
+  Expect(Rejection(Picture(16, 16), 3, x4).find("2 or 4") !=
              std::string::npos,
-         "1920x1080 at --upscale-scale 2 rejected (height 2.25x)");
-
-  ext::ImageRequest none;
-  none.width = 64;
-  none.height = 64;
-  Expect(Rejection(none, x4).find("exactly one") != std::string::npos,
-         "no image rejected");
-
-  auto two = Request(16, 16, 64, 64);
-  two.images.push_back(Picture(16, 16));
-  Expect(Rejection(two, x4).find("exactly one") != std::string::npos,
-         "two images rejected");
-
-  auto lora = Request(16, 16, 64, 64);
-  lora.loras.push_back(ext::ImageLora{.name = "x", .scale = 1});
-  Expect(Rejection(lora, x4).find("LoRA") != std::string::npos,
-         "LoRA rejected");
-
-  Expect(Rejection(Request(4096, 4096, 8193, 8192), x4).find("limited") !=
+         "x3 rejected");
+  Expect(Rejection(Picture(2049, 16), 4, x4).find("limited") !=
              std::string::npos,
-         "side above 8192 rejected");
-  Expect(Rejection(Request(16, 16, 0, 64), x4).find("limited") !=
+         "x4 output side above 8192 rejected");
+  Expect(Rejection(Picture(2048, 2048), 4, x4).empty(),
+         "x4 to exactly 8192 accepted");
+  Expect(Rejection(Picture(4097, 8), 2, x4).find("limited") !=
              std::string::npos,
-         "zero width rejected");
+         "x2 output side above 8192 rejected");
+
+  ext::ImageBuffer empty;
+  Expect(Rejection(empty, 4, x4).find("empty") != std::string::npos,
+         "empty frame rejected");
+  ext::ImageBuffer short_buffer = Picture(8, 8);
+  short_buffer.rgba.resize(16);
+  Expect(Rejection(short_buffer, 4, x4).find("short") != std::string::npos,
+         "short buffer rejected");
+}
+
+void TestModelId() {
+  Expect(esr::ModelIdFromPath("D:/models/realesr-general-x4v3.safetensors") ==
+             "realesr-general-x4v3",
+         "model ID from the file stem");
+  Expect(esr::ModelIdFromPath("realesr-animevideov3.safetensors") ==
+             "realesr-animevideov3",
+         "model ID without a folder");
+  Expect(esr::ModelIdFromPath("") == "realesrgan", "fallback model ID");
 }
 
 void TestConversion() {
@@ -171,7 +174,9 @@ void TestConversion() {
 
 int main() {
   TestSettings();
+  TestCapabilities();
   TestValidation();
+  TestModelId();
   TestConversion();
   if (failures != 0) {
     std::cerr << failures << " failure(s)\n";

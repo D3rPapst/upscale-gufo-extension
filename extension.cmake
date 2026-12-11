@@ -2,16 +2,15 @@
 #
 # Host side (no GPU): tiling plan, pixel shuffle, residual and OpenCV-exact
 # INTER_AREA fitting (cpu_post), safetensors header / architecture check of
-# the converted weights (srvgg_weights), the GPU-free probe and the request
-# mapping of the image capability (request_mapping), and the extension
-# entry. The HIP target carries the upscaler kernels, the ext::ImageRunner
-# and the provider registration.
+# the converted weights (srvgg_weights), the GPU-free probe, the declared
+# capabilities and per-call checks of the experimental frame_postprocess
+# capability (request_mapping), and the extension entry. The HIP target
+# carries the upscaler kernels, the FramePostprocessRunner and the provider
+# registration.
 #
-# TODO(video): src/upscale_video.{hpp,cpp} (whole-file video upscaling) stay
-# out of the build. They depend on the private FFmpeg reader
-# src/models/rife/video_io.hpp of gufo-studio-windows, which has no
-# <gufo/ext/...> re-export; bringing them back needs an FFmpeg reader under
-# src/ and `packages` (ffmpeg) in the manifest.
+# Video: the core decodes and encodes (POST /v1/videos/upscale) and calls
+# Upscale once per frame, so src/upscale_video.{hpp,cpp} (the whole-file
+# driver of gufo-studio-windows) stay out of the build.
 
 gufo_extension_target(
   NAME gufo_upscale
@@ -38,7 +37,7 @@ endif()
 gufo_extension_target(
   NAME gufo_upscale_hip
   SOURCES
-    src/image_runner.cpp
+    src/frame_runner.cpp
     src/provider.cpp
   LINK_LIBRARIES
     gufo_upscale

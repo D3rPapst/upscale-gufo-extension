@@ -11,10 +11,10 @@
 namespace gufo::models::realesrgan {
 
 /// True when `model_root` is a safetensors file whose header describes an
-/// SRVGGNetCompact (ext::ImageProbe).
+/// SRVGGNetCompact (FramePostprocessProbe).
 [[nodiscard]] bool ProbeRealesrgan(std::string_view model_root);
 
-/// The same check with a reason (ext::ImageArtifactResolver).
+/// The same check with a reason (FramePostprocessArtifactResolver).
 [[nodiscard]] bool ResolveRealesrganArtifacts(std::string_view model_root,
                                               std::string* error);
 

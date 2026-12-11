@@ -1,16 +1,19 @@
-// Host-side glue between the Gufo image capability (gufo/ext/image.hpp) and
-// the Real-ESRGAN upscaler: start-up options, request validation and the
+// Host-side glue between Gufo's experimental frame_postprocess capability
+// (gufo/ext/experimental/frame_postprocess.hpp) and the Real-ESRGAN upscaler:
+// start-up options, the declared capabilities, the per-call checks and the
 // RGBA <-> RGB24 conversion. No HIP, so the CPU build compiles and tests it.
 //
-// Contract (capability image_generation, edits only):
-//   ImageRequest::images[0]  the picture to upscale (exactly one)
-//   width x height           the output; the x4 network output is fitted
-//                            with a centre crop (Fit::kCrop), as the former
-//                            /v1/images/upscale endpoint did by default
-//   --upscale-scale          largest magnification the provider accepts per
-//                            axis (4 = native, 2); the host always sends a
-//                            size, so a request beyond it is rejected rather
-//                            than silently resampled
+// Contract (capability frame_postprocess, upscaling only):
+//   Upscale(input, factor)   one frame; the output is exactly factor x input
+//                            on each axis (the core checks this)
+//   upscale_factors          {2, 4} with --upscale-scale 4 (default), {2}
+//                            with --upscale-scale 2; the x4 network output is
+//                            resized to x2 with the antialiased Lanczos-3
+//                            filter, as the former image provider did
+//   max_input_width/height   kMaxOutputSide / 2 (4096); a x4 call above
+//                            kMaxOutputSide / 4 per side is refused
+// The core owns decoding, PNG encoding, video frames and the audio track
+// (POST /v1/images/upscale, POST /v1/videos/upscale).
 // Written with AI assistance (Claude Code).
 #ifndef GUFO_MODELS_REALESRGAN_REQUEST_MAPPING_HPP_
 #define GUFO_MODELS_REALESRGAN_REQUEST_MAPPING_HPP_
@@ -18,8 +21,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include <gufo/ext/experimental/frame_postprocess.hpp>
 #include <gufo/ext/image.hpp>
 #include <gufo/ext/options.hpp>
 
@@ -45,12 +50,24 @@ struct RunnerSettings {
                                        RunnerSettings* settings,
                                        std::string* error);
 
-/// Rejects what the upscaler cannot serve (std::invalid_argument -> HTTP
-/// 400): not exactly one reference image, LoRA adapters, an output side
-/// above kMaxOutputSide, or a magnification above settings.scale on either
-/// axis.
-void ValidateUpscaleRequest(const ext::ImageRequest& request,
-                            const RunnerSettings& settings);
+/// Integer factors Upscale produces with these settings: {2, 4} or {2}.
+[[nodiscard]] std::vector<int> UpscaleFactors(const RunnerSettings& settings);
+
+/// What the runner declares to the core (no interpolation, no request
+/// options).
+[[nodiscard]] ext::experimental::FramePostprocessCapabilities
+FrameCapabilities(const RunnerSettings& settings);
+
+/// Checks one Upscale call: a declared factor, a non-empty input whose buffer
+/// holds width * height RGBA pixels, and an output of at most kMaxOutputSide
+/// per side. False with `error` set otherwise.
+[[nodiscard]] bool CheckUpscaleCall(const ext::ImageBuffer& input, int factor,
+                                    const RunnerSettings& settings,
+                                    std::string* error);
+
+/// Public model ID: the weight file's stem (realesr-general-x4v3 for
+/// .../realesr-general-x4v3.safetensors), "realesrgan" when there is none.
+[[nodiscard]] std::string ModelIdFromPath(std::string_view model_root);
 
 /// Packed RGB24 [h, w, 3] of an RGBA buffer; the alpha channel is dropped
 /// (the network takes opaque RGB).

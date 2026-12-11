@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "name": "upscale",
-  "version": "0.1.0",
-  "api_version": ">= 0.3.0",
+  "version": "0.2.0",
+  "api_version": ">= 0.3.82",
   "entry": "upscale_register",
   "registration_target": "gufo_upscale",
   "depends": [],
@@ -12,7 +12,7 @@
   "providers": [
     {
       "id": "realesrgan",
-      "capability": "image_generation",
+      "capability": "frame_postprocess",
       "keys": [
         "safetensors:realesrgan",
         "safetensors:SRVGGNetCompact"
@@ -31,20 +31,18 @@
       "name": "--upscale-scale",
       "type": "integer",
       "commands": [
-        "serve image",
-        "serve"
+        "serve frame-postprocess"
       ],
       "providers": [
         "realesrgan"
       ],
-      "help": "Largest magnification per axis the provider accepts: 4 (native) or 2; the output size comes from the request"
+      "help": "Largest factor the provider declares: 4 (x2 and x4, default) or 2 (x2 only)"
     },
     {
       "name": "--upscale-tile-pixels",
       "type": "integer",
       "commands": [
-        "serve image",
-        "serve"
+        "serve frame-postprocess"
       ],
       "providers": [
         "realesrgan"
@@ -55,8 +53,7 @@
       "name": "--upscale-fp32",
       "type": "boolean",
       "commands": [
-        "serve image",
-        "serve"
+        "serve frame-postprocess"
       ],
       "providers": [
         "realesrgan"
@@ -104,7 +101,7 @@
   ],
   "docs": {
     "title": "Real-ESRGAN upscaling",
-    "inputs": "Converted FP32 safetensors (SRVGGNetCompact x4); one reference image in (/v1/images/edits), upscaled image out",
+    "inputs": "Converted FP32 safetensors (SRVGGNetCompact x4); one image in (POST /v1/images/upscale, scale 2 or 4) or a video (POST /v1/videos/upscale), upscaled out",
     "guide": "docs/realesrgan.md"
   }
 }
