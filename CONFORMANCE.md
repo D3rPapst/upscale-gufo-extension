@@ -4,6 +4,24 @@ What this extension must prove before `gufo extension install` from the
 registry (see Gufo `docs/internal/extension-conformance.md` and the
 registry `REVIEW.md`). What has run is listed under Status; the rest is open.
 
+## Status 0.2.0 (2026-12-11, upstream/main 09ab80f15, extension API 0.3.88)
+
+Provider of the experimental `frame_postprocess` capability (gufo-org/gufo#1832)
+instead of `image_generation`. Built on Windows against a fresh `upstream/main`
+worktree (`windows-cpu-test`, clang-cl, `ENGINE_ENABLE_HIP=OFF`):
+
+- Configure accepts the manifest (`capability: frame_postprocess`, options for
+  `serve frame-postprocess`); `extension.json` validates against
+  `schemas/extension.schema.json`.
+- `gufo_upscale` and the four tests build; `realesrgan_request_mapping_test`
+  now covers the declared factors (x2 / x4, x2 only with `--upscale-scale 2`),
+  the per-call checks and the model ID. All four tests pass.
+- HIP (`windows-release`, gfx1151, only `gufo3d;upscale` built in): `gufo.exe`
+  links, `gufo diagnose --section extensions` lists `realesrgan` as available.
+- Pending: a GPU run of `POST /v1/images/upscale` and
+  `POST /v1/videos/upscale` (expected bit-identical to 0.1.0 for the same
+  x2 / x4 sizes, since the same upscaler call runs).
+
 ## Status (2026-11-12, upstream/main 0d238d4f, extension API 0.3.4)
 
 Built on Windows against a fresh `upstream/main` worktree with
