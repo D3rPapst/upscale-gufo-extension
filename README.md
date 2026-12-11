@@ -11,8 +11,9 @@ have no Windows-only code, and Linux build notes are below).
 **Status: version 0.2.0 (December 2026), provider of Gufo's experimental
 `frame_postprocess` capability** (gufo-org/gufo#1832): `POST /v1/images/upscale`
 and `POST /v1/videos/upscale` of `gufo serve frame-postprocess`. The CPU part
-builds and its tests pass against upstream Gufo `main`; the GPU run through the
-new routes is still to do. Version 0.1.0 (an `image_generation` provider behind
+builds and its tests pass against upstream Gufo `main`; GPU run through the new
+routes (gfx1151, Windows, 2026-12-11): x2 / x4 pixel-identical to 0.1.0, 960x544
+in 44 ms, 1920x1088 in 92 ms, a 2 s clip x2 in 1.2 s. Version 0.1.0 (an `image_generation` provider behind
 `/v1/images/edits`) was GPU validated on Strix Halo on 2026-11-12, bit-identical
 to the in-tree upscaler of gufo-studio-windows. Open items are listed in
 [CONFORMANCE.md](CONFORMANCE.md).
@@ -154,7 +155,7 @@ The public model ID is the weight file's stem (`realesr-animevideov3`) unless
 ## Status
 
 - 0.2.0: see the status line at the top; the GPU check of the new routes
-  is pending.
+  passed on 2026-12-11.
 - 0.1.0 done: builds against upstream Gufo `main` 0d238d4f (Windows, `windows-cpu-test`
   preset); `ctest -L realesrgan` 4 of 4 pass (`cpu_post`, `tile_plan`,
   `srvgg_weights`, `request_mapping`); `extension.json` validates against

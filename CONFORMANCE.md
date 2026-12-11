@@ -18,9 +18,10 @@ worktree (`windows-cpu-test`, clang-cl, `ENGINE_ENABLE_HIP=OFF`):
   the per-call checks and the model ID. All four tests pass.
 - HIP (`windows-release`, gfx1151, only `gufo3d;upscale` built in): `gufo.exe`
   links, `gufo diagnose --section extensions` lists `realesrgan` as available.
-- Pending: a GPU run of `POST /v1/images/upscale` and
-  `POST /v1/videos/upscale` (expected bit-identical to 0.1.0 for the same
-  x2 / x4 sizes, since the same upscaler call runs).
+- GPU (gfx1151, Windows, 2026-12-11): `POST /v1/images/upscale` x2 / x4 of
+  `general-x4v3` pixel-identical to 0.1.0 (960x544 in 44 ms, 1920x1088 in
+  92 ms), all three weights run, `POST /v1/videos/upscale` x2 of a 2 s clip
+  in 1.2 s.
 
 ## Status (2026-11-12, upstream/main 0d238d4f, extension API 0.3.4)
 
