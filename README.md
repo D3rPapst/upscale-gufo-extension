@@ -4,9 +4,10 @@ Real-ESRGAN image upscaling (x2 / x4) as a [Gufo](https://github.com/gufo-org/gu
 extension. It runs the compact Real-ESRGAN models (`SRVGGNetCompact`:
 realesr-animevideov3, realesr-general-x4v3, realesr-general-wdn-x4v3)
 natively on HIP, to bring generated images and video frames to a delivery
-size such as 1920x1088. The target is AMD Strix Halo (`gfx1151`) on Windows;
-the manifest lists only `windows` until Linux has been tested (the sources
-have no Windows-only code, and Linux build notes are below).
+size such as 1920x1088. The target is AMD Strix Halo (`gfx1151`) on Windows and Linux (Ubuntu 26.04,
+`gufo-runtime:0.45.0` / Extension API `0.3.138`: builds cleanly and serves
+`POST /v1/images/upscale` with `realesr-general-x4v3`, 64x64 -> 128x128 in
+2.3 ms warm / 1269.8 ms cold).
 
 **Status: version 0.2.0 (December 2026), provider of Gufo's experimental
 `frame_postprocess` capability** (gufo-org/gufo#1832): `POST /v1/images/upscale`
@@ -23,7 +24,7 @@ to the in-tree upscaler of gufo-studio-windows. Open items are listed in
 | Registry name | `upscale` (provider ID `realesrgan`) |
 | Maintainer | [@D3rPapst](https://github.com/D3rPapst) |
 | Extension API | `>= 0.3.82` (the experimental media capabilities of gufo-org/gufo#1832) |
-| Platforms | windows (Strix Halo `gfx1151`); Linux untested, not claimed |
+| Platforms | windows, linux (Strix Halo `gfx1151`) |
 | Capability | `frame_postprocess` (experimental), upscaling x2 / x4; no frame interpolation |
 | Weights | Real-ESRGAN v0.2.5.0 `.pth`, converted to FP32 safetensors (not bundled) |
 | License | MIT (this code); Real-ESRGAN architecture and weights BSD-3-Clause (see NOTICE) |
